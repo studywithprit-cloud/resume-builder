@@ -76,7 +76,8 @@ app.use((error, _req, res, _next) => {
   if (error.type === "entity.too.large") {
     return res.status(413).json({ error: "Request body is too large." });
   }
-  console.error("Request failed:", error.message);
+  if (error.type === "entity.parse.failed") return res.status(400).json({ error: "Invalid JSON." });
+  console.error("Resume request failed.");
   return res.status(500).json({ error: "The server could not complete the request." });
 });
 

@@ -1,6 +1,6 @@
 # Résumé Builder
 
-Turn form entries into an editable starting point for a résumé. A separate server handles the generation request so the provider credential stays outside the browser.
+Turn form entries into an editable starting point for a résumé. Draft and print entirely in the browser. Optional AI assistance requires a separately configured server.
 
 **React · Express · Groq**
 
@@ -10,7 +10,9 @@ The form collects personal details and experience. The server exposes `POST /gen
 
 ## Run locally
 
-Use Node.js 22 with npm. Use a local server environment with `GROQ_API_KEY` and `FRONTEND_ORIGIN=http://localhost:3000`. Set `REACT_APP_API_URL=http://localhost:3001` in the frontend terminal before starting React to avoid the hosted fallback.
+For private local drafting, run npm ci and npm start on Node.js 22. No key is required. Edit the resulting draft and choose Print / Save PDF. Refreshing discards the draft.
+
+For optional AI assistance, use Node.js 22 with npm. Use a local server environment with `GROQ_API_KEY` and `FRONTEND_ORIGIN=http://localhost:3000`. Set `REACT_APP_API_URL=http://localhost:3001` in the frontend terminal before starting React to enable optional AI assistance.
 
 ```powershell
 npm ci
@@ -25,7 +27,7 @@ npm start
 
 ## What to check
 
-Use invented details, edit the name, and confirm that the field retains the new value. Only request generation if you intend to send those details to the configured provider.
+Use invented details, edit the name, and confirm that the field retains the new value. Enabling AI sends skills, work experience and education to the server and Groq. Contact fields stay local. Remove sensitive information from free text before submitting. If the provider fails, the local draft remains editable.
 
 ## Verification
 

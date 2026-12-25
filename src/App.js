@@ -1,8 +1,6 @@
 import { useState } from "react";
 import axios from "axios";
 
-const API_URL = (process.env.REACT_APP_API_URL || "https://resume-builder-production-acd5.up.railway.app").replace(/\/+$/, "");
-
 const fields = [
   { key: "name", label: "Full name", type: "text", placeholder: "Your name", required: true },
   { key: "email", label: "Email address", type: "email", placeholder: "you@example.com", required: true },
@@ -19,9 +17,11 @@ const fieldStyle = {
 };
 
 export default function App() {
+  const API_URL = (process.env.REACT_APP_API_URL || "").replace(/\/+$/, "");
   const [form, setForm] = useState({ name: "", email: "", phone: "", skills: "", experience: "", education: "" });
-  const [resume, setResume] = useState("");
+  const [resume, setResume] = useState(null);
   const [error, setError] = useState("");
+  const [useAI, setUseAI] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const handleChange = (event) => {
@@ -31,10 +31,17 @@ export default function App() {
 
   const generateResume = async (event) => {
     event.preventDefault();
-    setLoading(true);
+    if (!form.name.trim()) return setError("Enter a name to create a draft.");
     setError("");
-    setResume("");
-    const prompt = `Create a professional resume using only the details below. Do not invent information.\n\nName: ${form.name}\nEmail: ${form.email}\nPhone: ${form.phone}\nSkills: ${form.skills}\nExperience: ${form.experience}\nEducation: ${form.education}`;
+    const contact = [form.name.trim(), [form.email, form.phone].filter(Boolean).join(" · ")].join("\n");
+    const sections = fields.filter(f => f.rows && form[f.key].trim())
+      .map(f => f.label.toUpperCase() + "\n" + form[f.key].trim()).join("\n\n");
+    const localDraft = [contact, sections].filter(Boolean).join("\n\n");
+    setResume(localDraft);
+    if (!API_URL || !useAI) return;
+    if (!sections) return setError("Add skills, education or experience before requesting AI assistance.");
+    setLoading(true);
+    const prompt = "Rewrite only the following resume sections. Omit contact details.\n\n" + sections;
 
     try {
       const response = await axios.post(`${API_URL}/generate`, {
@@ -44,9 +51,9 @@ export default function App() {
       if (typeof content !== "string" || !content.trim()) {
         throw new Error("The server returned an empty resume. Please try again.");
       }
-      setResume(content.trim());
+      setResume(contact + "\n\n" + content.trim());
     } catch (requestError) {
-      setError(requestError.response?.data?.error || requestError.message || "Resume generation failed. Please try again.");
+      setError("AI assistance is unavailable. Your local draft is ready to edit.");
     } finally {
       setLoading(false);
     }
@@ -55,11 +62,11 @@ export default function App() {
   return (
     <main style={{ minHeight: "100vh", background: "linear-gradient(135deg, #101827 0%, #202d4e 100%)", padding: "40px 20px", fontFamily: "'Segoe UI', sans-serif" }}>
       <header style={{ textAlign: "center", margin: "0 auto 32px", maxWidth: 760 }}>
-        <h1 style={{ color: "white", fontSize: "clamp(2rem, 6vw, 2.8rem)", margin: 0, fontWeight: 800, letterSpacing: -1 }}>AI Resume Builder</h1>
+        <h1 style={{ color: "white", fontSize: "clamp(2rem, 6vw, 2.8rem)", margin: 0, fontWeight: 800, letterSpacing: -1 }}>Resume Builder</h1>
         <p style={{ color: "rgba(255,255,255,0.82)", fontSize: 17 }}>Create a clear first draft from your real experience.</p>
       </header>
 
-      <div style={{ maxWidth: 1040, margin: "0 auto", display: "grid", gridTemplateColumns: resume ? "repeat(auto-fit, minmax(min(100%, 400px), 1fr))" : "1fr", gap: 24, alignItems: "start" }}>
+      <div style={{ maxWidth: 1040, margin: "0 auto", display: "grid", gridTemplateColumns: resume !== null ? "repeat(auto-fit, minmax(min(100%, 400px), 1fr))" : "1fr", gap: 24, alignItems: "start" }}>
         <form onSubmit={generateResume} style={{ background: "white", borderRadius: 18, padding: "clamp(20px, 4vw, 34px)", boxShadow: "0 20px 60px rgba(0,0,0,0.2)" }}>
           <h2 style={{ margin: "0 0 22px", color: "#243247", fontSize: 22 }}>Your details</h2>
           {fields.map(({ key, label, rows, type, placeholder, required }) => (
@@ -72,24 +79,30 @@ export default function App() {
               )}
             </div>
           ))}
-          <p style={{ color: "#526174", fontSize: 12, lineHeight: 1.5 }}>Your details are sent to the configured AI provider to generate the draft. Review the result for accuracy before using it.</p>
+          <p style={{ color: "#526174", fontSize: 12, lineHeight: 1.5 }}>Local drafts stay in this tab. Print or save a PDF before leaving.</p>
+          {API_URL && <label style={{display:"block", marginBottom:16}}>
+            <input type="checkbox" checked={useAI} onChange={e => setUseAI(e.target.checked)} />
+            Send skills, work experience and education to Groq for AI assistance. Leave sensitive information out of these fields.
+          </label>}
           {error && <p role="alert" style={{ color: "#a42323", background: "#fff1f0", padding: 12, borderRadius: 8 }}>{error}</p>}
           <button type="submit" disabled={loading} style={{ width: "100%", padding: 14, background: loading ? "#8491a5" : "linear-gradient(135deg, #0f3460, #533483)", color: "white", border: 0, borderRadius: 10, fontSize: 16, fontWeight: 700, cursor: loading ? "wait" : "pointer" }}>
-            {loading ? "Generating…" : "Generate resume"}
+            {loading ? "Generating…" : useAI ? "Request AI draft" : "Create local draft"}
           </button>
         </form>
 
-        {resume && (
+        {resume !== null && (
           <section aria-labelledby="resume-heading" style={{ background: "white", borderRadius: 18, padding: "clamp(20px, 4vw, 34px)", boxShadow: "0 20px 60px rgba(0,0,0,0.2)" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 18 }}>
               <h2 id="resume-heading" style={{ margin: 0, color: "#243247", fontSize: 22 }}>Resume draft</h2>
-              <button type="button" onClick={() => window.print()} style={{ padding: "8px 14px", background: "#20855b", color: "white", border: 0, borderRadius: 8, fontWeight: 650, cursor: "pointer" }}>Print / Save PDF</button>
+              <button type="button" disabled={loading || !resume.trim()} onClick={() => window.print()} style={{ padding: "8px 14px", background: "#20855b", color: "white", border: 0, borderRadius: 8, fontWeight: 650, cursor: "pointer" }}>Print / Save PDF</button>
             </div>
-            <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", lineHeight: 1.7, fontSize: 14, color: "#2d3748", background: "#f7fafc", padding: 18, borderRadius: 10 }}>{resume}</pre>
+            <textarea readOnly={loading} aria-label="Edit resume draft" rows={20} style={fieldStyle}
+              value={resume} onChange={e => setResume(e.target.value)} />
+            <pre className="print-draft">{resume}</pre>
           </section>
         )}
       </div>
-      <footer style={{ textAlign: "center", color: "rgba(255,255,255,0.65)", marginTop: 36, fontSize: 13 }}>AI Resume Builder · 2026</footer>
+      <footer style={{ textAlign: "center", color: "rgba(255,255,255,0.65)", marginTop: 36, fontSize: 13 }}>Resume Builder · 2026</footer>
     </main>
   );
 }
