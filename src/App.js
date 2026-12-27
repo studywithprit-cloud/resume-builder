@@ -96,6 +96,7 @@ export default function App() {
               <h2 id="resume-heading" style={{ margin: 0, color: "#243247", fontSize: 22 }}>Resume draft</h2>
               <button type="button" disabled={loading || !resume.trim()} onClick={() => window.print()} style={{ padding: "8px 14px", background: "#20855b", color: "white", border: 0, borderRadius: 8, fontWeight: 650, cursor: "pointer" }}>Print / Save PDF</button>
             </div>
+            <p role="status">{resume.trim() ? resume.trim().split(/\s+/).length : 0} {/^\S+$/.test(resume.trim()) ? "word" : "words"} in draft</p>
             <textarea readOnly={loading} aria-label="Edit resume draft" rows={20} style={fieldStyle}
               value={resume} onChange={e => setResume(e.target.value)} />
             <pre className="print-draft">{resume}</pre>

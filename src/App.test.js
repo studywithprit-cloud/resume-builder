@@ -23,6 +23,7 @@ test('a local draft is editable and sends no request', () => {
   expect(draft).toBeInTheDocument();
   fireEvent.change(draft,{target:{value:"Changed"}});
   expect(draft).toHaveValue("Changed");
+  expect(screen.getByText("1 word in draft")).toBeInTheDocument();
   expect(axios.post).not.toHaveBeenCalled();
 });
 

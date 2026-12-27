@@ -48,3 +48,7 @@ Check every generated claim before using the draft. Keep real résumés, API key
 - `POST /generate` accepts one user message with resume details and returns the generated draft.
 
 The API rejects malformed and oversized requests, restricts browser origins to `FRONTEND_ORIGIN`, and uses a request timeout for provider calls.
+
+## Count words as the draft changes
+
+Edit the generated draft to see its current whitespace-separated word count. This calculation runs locally.
