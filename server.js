@@ -24,6 +24,7 @@ app.use(cors({
 app.get("/health", (_req, res) => res.json({ status: "ok" }));
 
 app.post("/generate", async (req, res) => {
+  res.set("Cache-Control", "no-store");
   if (!process.env.GROQ_API_KEY) {
     return res.status(503).json({ error: "Resume generation is not configured on this server." });
   }
@@ -82,4 +83,5 @@ app.use((error, _req, res, _next) => {
 });
 
 const port = Number(process.env.PORT) || 3001;
-app.listen(port, "0.0.0.0", () => console.log(`Resume Builder API listening on port ${port}`));
+module.exports = app;
+if (require.main === module) app.listen(port, process.env.HOST || (process.env.RENDER ? "0.0.0.0" : "127.0.0.1"), () => console.log(`Resume Builder API listening on port ${port}`));

@@ -52,3 +52,5 @@ The API rejects malformed and oversized requests, restricts browser origins to `
 ## Count words as the draft changes
 
 Edit the generated draft to see its current whitespace-separated word count. This calculation runs locally.
+
+Run node --test server.test.cjs for the local API check. The API listens on loopback by default outside Render. Configure HOST explicitly for containers. Use an authenticated gateway and provider usage limits before sharing an AI-enabled server.
